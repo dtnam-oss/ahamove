@@ -159,13 +159,13 @@ Bấm **Kiểm kho** → chọn **ngày kiểm kho** → **Bắt đầu quét**.
 
 ## Chế độ Chia tuyến
 
-Giống **Chia chọn** nhưng dùng tuyến thay cho khu vực: quét đơn → đọc to tuyến của đơn (vd "Tuyến 3"), màn hình hiện thêm phường/xã · quận/huyện. Tuyến lấy theo phường/xã trong địa chỉ, tra sheet `config_tuyen` (xem mục dưới).
+Giống **Chia chọn** nhưng dùng zone thay cho khu vực: quét đơn → đọc to giá trị cột `zone` của đơn trong sheet `raw_data` (vd "Thịnh Liệt"), màn hình hiện thêm phường/xã · quận/huyện. Sửa zone trong sheet rồi bấm tải lại dữ liệu trên web là có ngay.
 
 | Trường hợp | Giọng đọc |
 |---|---|
-| Có tuyến | "Tuyến 3" |
-| Xã của đơn chưa có trong `config_tuyen` | "Chưa có tuyến" → chạy `boSungTuyen` hoặc điền tay |
-| Địa chỉ không có phường/xã | "Chưa rõ phường xã" |
+| Đơn có zone | giá trị zone, vd "Hoàng Quốc Việt" |
+| Ô zone của đơn đang trống | "Chưa có zone" |
+| Sheet `raw_data` không có cột `zone` | "Chưa có dữ liệu zone" |
 | Đơn huỷ / không có | "Đơn đã huỷ" / "Không tìm thấy đơn" |
 
 ## Chế độ Tuyến (chia tuyến theo phường/xã)

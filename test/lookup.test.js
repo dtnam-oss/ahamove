@@ -802,19 +802,38 @@ test('a long batch run stops itself before the 6-minute limit, keeping its progr
   assert.equal(saved, 5); // the first batch finished and was handed over before stopping
 });
 
-test('Chia tuyến: speaks the order\'s route, like Chia chọn speaks the area', () => {
-  const { Lookup, index } = pickSetup();
-  const r = Lookup.resolveRouteSort(' t1c ', index);
-  assert.deepEqual([r.status, r.speech, r.ward, r.district], ['ok', 'Tuyến 1', 'Xã Vĩnh Quỳnh', 'Huyện Thanh Trì']);
-  assert.equal(Lookup.resolveRouteSort('https://x.vn/t?code=T2A', index).speech, 'Tuyến 2');
-  assert.equal(Lookup.resolveRouteSort('T1X', index).speech, 'Đơn đã huỷ');
-  assert.equal(Lookup.resolveRouteSort('NOR', index).speech, 'Chưa có tuyến'); // ward not in config_tuyen
+const ZONE_DATA = [
+  ['date', 'tracking_number', 'status', 'district', 'dropoff', 'zone'],
+  ['d', 'Z1A', 'ASSIGNING', 'Huyện Thanh Trì', 'Số 1, Xã Vĩnh Quỳnh, Huyện Thanh Trì, Hà Nội', ' Thịnh Liệt '],
+  ['d', 'Z1B', 'ASSIGNING', 'Quận Cầu Giấy', '', 'Hoàng Quốc Việt'],
+  ['d', 'Z1X', 'NEED_RETURN_TO_PARTNER_ASAP', 'Huyện Thanh Trì', '', 'Thịnh Liệt'],
+  ['d', 'Z1N', 'ASSIGNING', 'Huyện Ba Vì', 'Số 6, Xã Ba Trại, Huyện Ba Vì, Hà Nội', ''],
+];
+
+test('payload carries zone per order; a missing zone column is reported, not fatal', () => {
+  const payload = loadServer({ raw_data: ZONE_DATA, config: CONFIG }).getLookupData();
+  assert.equal(payload.orders.Z1A.zone, 'Thịnh Liệt');
+  assert.equal(payload.orders.Z1N.zone, '');
+  assert.equal(payload.zoneError, '');
+  const old = loadServer({ raw_data: DATA, config: CONFIG }).getLookupData();
+  assert.equal(old.orders.GYEGFF9C.zone, '');
+  assert.match(old.zoneError, /Sheet "raw_data" thiếu cột zone/);
+});
+
+test('Chia tuyến: speaks the order\'s zone from raw_data, like Chia chọn speaks the area', () => {
+  const Lookup = loadLookup();
+  const index = Lookup.buildIndex(loadServer({ raw_data: ZONE_DATA, config: CONFIG }).getLookupData());
+  const r = Lookup.resolveRouteSort(' z1a ', index);
+  assert.deepEqual([r.status, r.speech, r.zone, r.ward, r.district], ['ok', 'Thịnh Liệt', 'Thịnh Liệt', 'Xã Vĩnh Quỳnh', 'Huyện Thanh Trì']);
+  assert.equal(Lookup.resolveRouteSort('https://x.vn/t?code=Z1B', index).speech, 'Hoàng Quốc Việt'); // no ward needed
+  assert.equal(Lookup.resolveRouteSort('Z1X', index).speech, 'Đơn đã huỷ');
+  const empty = Lookup.resolveRouteSort('Z1N', index);
+  assert.deepEqual([empty.status, empty.speech, empty.ward], ['no_zone', 'Chưa có zone', 'Xã Ba Trại']);
   assert.equal(Lookup.resolveRouteSort('ZZZZ', index).speech, 'Không tìm thấy đơn');
   assert.equal(Lookup.resolveRouteSort('  ', index).status, 'empty');
-  const { Lookup: L2, index: noWard } = routeSetup();
-  assert.equal(L2.resolveRouteSort('AAAA1111', noWard).speech, 'Chưa rõ phường xã'); // address without a ward
-  const none = L2.buildIndex(loadServer({ raw_data: DATA, config: CONFIG }).getLookupData());
-  assert.equal(L2.resolveRouteSort('GYEGFF9C', none).status, 'unavailable');
+  const none = Lookup.buildIndex(loadServer({ raw_data: DATA, config: CONFIG }).getLookupData());
+  assert.deepEqual([Lookup.resolveRouteSort('GYEGFF9C', none).status, Lookup.resolveRouteSort('GYEGFF9C', none).speech],
+    ['unavailable', 'Chưa có dữ liệu zone']);
 });
 
 // ---------- Chuyến đi mode: sheet chuyen_di ----------

@@ -201,7 +201,7 @@ html, body {
 
 
 .result-ok { background: #052e16; border-color: var(--ok); }
-.result-unmapped, .result-no_district, .result-no_days, .result-unavailable, .result-no_ward { background: #431407; border-color: var(--warn); }
+.result-unmapped, .result-no_district, .result-no_days, .result-unavailable, .result-no_zone { background: #431407; border-color: var(--warn); }
 .result-pending { border-color: var(--primary); }
 .result-not_found, .result-error, .result-cancelled, .result-overdue { background: #450a0a; border-color: var(--error); }
 

@@ -4,7 +4,7 @@
 // "Đồng kiểm" mode (receiving day + warehouse, scan the received orders, save them to sheet data_dong_kiem)
 // "Backlog" mode (speak the days left to the deadline from sheet back_log)
 // "Hàng hoàn" mode (speak the warehouse and the state of a returned order from sheet return)
-// "Chia tuyến" mode (speak the order's route from sheet config_tuyen, like "Chia chọn" does for areas)
+// "Chia tuyến" mode (speak the order's zone from sheet raw_data, like "Chia chọn" does for areas)
 // "Tuyến" mode (pick routes from sheet config_tuyen, then check each order loaded onto the truck)
 // and "Quét QR" mode (send each scan to pc-typer on a Windows PC, which types it where the cursor is).
 (function () {
@@ -264,11 +264,11 @@
   function handleRouteSort(raw) {
     var r = Lookup.resolveRouteSort(raw, index);
     if (r.status === 'empty') return;
-    if (r.status === 'ok') showResult(r.status, r.route, r.ward + ' · ' + r.district, r.code);
-    else if (r.status === 'unmapped') showResult(r.status, 'Chưa có tuyến', r.ward + ' · ' + r.district, r.code);
-    else if (r.status === 'no_ward') showResult(r.status, 'Chưa rõ phường/xã', r.district, r.code);
+    var place = [r.ward, r.district].filter(Boolean).join(' · ');
+    if (r.status === 'ok') showResult(r.status, r.zone, place, r.code);
+    else if (r.status === 'no_zone') showResult(r.status, 'Chưa có zone', place, r.code);
     else if (r.status === 'cancelled') showResult(r.status, 'Đơn đã huỷ', 'Không chia tuyến — tách riêng', r.code);
-    else if (r.status === 'unavailable') showResult(r.status, 'Chưa có cấu hình tuyến', els.status.textContent);
+    else if (r.status === 'unavailable') showResult(r.status, 'Chưa có cột zone', 'Sheet raw_data cần cột zone');
     else showResult(r.status, 'Không tìm thấy đơn', '', r.input);
     speak(r.speech);
   }

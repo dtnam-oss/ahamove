@@ -75,6 +75,7 @@ var Lookup = (function () {
     return {
       orders: orders, areas: areas, backlog: backlog, returns: returns,
       stockError: String(payload.stockError || ''), // raw_data lacks trang_thai / ket_qua (Kiểm kho)
+      zoneError: String(payload.zoneError || ''), // raw_data lacks zone (Chia tuyến)
       routes: routes, routeRows: routeRows, routePoints: routePoints, orderRoute: orderRoute,
     };
   }
@@ -223,23 +224,22 @@ var Lookup = (function () {
   }
 
   /**
-   * "Chia tuyến" mode: like resolveScan, but speaks the order's route (sheet config_tuyen) instead of
-   * the district's sorting location. status: 'empty' | 'unavailable' | 'not_found' | 'cancelled' |
-   * 'no_ward' | 'unmapped' | 'ok'.
+   * "Chia tuyến" mode: like resolveScan, but speaks the order's zone (sheet raw_data, column zone) instead of
+   * the district's sorting location. status: 'empty' | 'unavailable' (no zone column) | 'not_found' |
+   * 'cancelled' | 'no_zone' | 'ok'.
    */
   function resolveRouteSort(raw, index) {
     if (!normalizeCode(raw)) return { status: 'empty', speech: '' };
-    if (!index.routes) return { status: 'unavailable', speech: 'Chưa có cấu hình tuyến' };
+    if (index.zoneError) return { status: 'unavailable', speech: 'Chưa có dữ liệu zone' };
     var code = findCode(raw, index.orders);
     if (!code) return { status: 'not_found', input: normalizeCode(raw), speech: 'Không tìm thấy đơn' };
     var order = index.orders.get(code) || {};
     if (isCancelled(order.status)) return { status: 'cancelled', code: code, speech: 'Đơn đã huỷ' };
     var ward = String(order.ward || '').trim();
     var district = String(order.district || '').trim();
-    if (!ward) return { status: 'no_ward', code: code, district: district, speech: 'Chưa rõ phường xã' };
-    var route = index.orderRoute.get(code);
-    if (!route) return { status: 'unmapped', code: code, ward: ward, district: district, speech: 'Chưa có tuyến' };
-    return { status: 'ok', code: code, ward: ward, district: district, route: route, speech: route };
+    var zone = String(order.zone || '').trim();
+    if (!zone) return { status: 'no_zone', code: code, ward: ward, district: district, speech: 'Chưa có zone' };
+    return { status: 'ok', code: code, ward: ward, district: district, zone: zone, speech: zone };
   }
 
   /** Codes of today's active (not cancelled) orders that belong to the given routes. */

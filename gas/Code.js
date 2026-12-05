@@ -80,7 +80,7 @@ function getLookupData() {
   const data = readTable_(ss, DATA_SHEET, ['tracking_number', 'status', 'district']);
   const conf = readTable_(ss, CONFIG_SHEET, ['ten_vi_tri', 'khu_vuc']);
 
-  // orders: code -> { district, ward, status, trang_thai, ket_qua }. Status is passed raw; the client owns the
+  // orders: code -> { district, ward, status, trang_thai, ket_qua, zone }. Status is passed raw; the client owns the
   // cancel rule. ward is parsed from the address (dropoff, optional); the address itself never leaves the sheet.
   // trang_thai + ket_qua (Vietnamese order state / deadline result) feed the Kiểm kho mode only, so they are
   // optional: a missing column is reported in stockError and never breaks sorting.
@@ -88,6 +88,8 @@ function getLookupData() {
   const stateAt = data.header.indexOf('trang_thai');
   const resultAt = data.header.indexOf('ket_qua');
   const stockMissing = ['trang_thai', 'ket_qua'].filter(function (c) { return data.header.indexOf(c) < 0; });
+  // zone = the sorting zone the Chia tuyến mode speaks; optional like the Kiểm kho columns (see zoneError).
+  const zoneAt = data.header.indexOf('zone');
   const orders = {};
   data.rows.forEach(function (r) {
     const code = String(r[data.col.tracking_number]).trim().toUpperCase();
@@ -98,6 +100,7 @@ function getLookupData() {
       status: String(r[data.col.status]).trim(),
       trang_thai: stateAt < 0 ? '' : String(r[stateAt]).trim(),
       ket_qua: resultAt < 0 ? '' : String(r[resultAt]).trim(),
+      zone: zoneAt < 0 ? '' : String(r[zoneAt]).trim(),
     };
   });
 
@@ -121,6 +124,7 @@ function getLookupData() {
     orderCount: Object.keys(orders).length,
     orders: orders,
     stockError: stockMissing.length ? 'Sheet "' + DATA_SHEET + '" thiếu cột ' + stockMissing.join(', ') : '',
+    zoneError: zoneAt < 0 ? 'Sheet "' + DATA_SHEET + '" thiếu cột zone' : '',
     config: config,
     backlog: backlog.days, // code -> days left (display string), or null when back_log is unreadable
     backlogError: backlog.error,
